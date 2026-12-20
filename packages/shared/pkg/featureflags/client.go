@@ -180,6 +180,10 @@ func NewClientWithLogLevel(deploymentEnvironment, serviceName, serviceVersion st
 	}
 
 	if sdkKey == "" {
+		if err := loadFlagsFile(context.Background()); err != nil {
+			return nil, err
+		}
+
 		cfg.DataSource = launchDarklyOfflineStore
 		cfg.Events = ldcomponents.NoEvents()
 		cfg.DiagnosticOptOut = true
@@ -189,6 +193,10 @@ func NewClientWithLogLevel(deploymentEnvironment, serviceName, serviceVersion st
 		}
 
 		return newClient(ldClient, true, deploymentEnvironment, serviceName), nil
+	}
+
+	if path := os.Getenv(FlagsFileEnv); path != "" {
+		logger.L().Warn(context.Background(), "LaunchDarkly is configured, so the feature flags file is ignored", zap.String("path", path))
 	}
 
 	if path := os.Getenv(projectedTokenEnv); path != "" {

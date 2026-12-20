@@ -47,3 +47,34 @@ A gateway `401` or `403` before the gateway has accepted any request stops the
 SDK, as a rejected SDK key does. After the first accepted request, the client
 drops its cached token on `401` or `403` and the SDK retries with a fresh one.
 The SDK's own backoff bounds the retry and mint rate.
+
+## Setting flags without LaunchDarkly
+
+Without LaunchDarkly, every flag serves its fallback. Set `FEATURE_FLAGS_FILE`
+to the path of a JSON file to serve other values. The file uses the
+`flagValues` format of LaunchDarkly's file data source: one value per flag key,
+served for every context.
+
+```json
+{
+  "flagValues": {
+    "filesystem-only-checkpoint": true,
+    "extra-compatible-node-models": { "106": ["173"] }
+  }
+}
+```
+
+The client reads the file once, when it starts:
+
+- A value of the wrong type for its flag stops startup with an error that
+  names the flag. Nothing from such a file is applied.
+- A key that no flag declares, such as a typo or a flag a later release
+  removed, is logged as a warning and skipped.
+- Each value it sets is logged with its key.
+- A value from the file replaces the flag's fallback, including a fallback
+  that the flag's own environment variable set.
+- Full flag definitions (`flags`, `segments`) are refused. Targeting rules
+  need LaunchDarkly.
+
+With LaunchDarkly configured, the file is ignored and a warning says so. Give
+every service the same file, as each one evaluates the flags it uses.

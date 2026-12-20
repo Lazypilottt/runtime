@@ -81,6 +81,7 @@ func NewJSONFlag(name string, fallback ldvalue.Value) JSONFlag {
 	flag := JSONFlag{name: name, fallback: fallback}
 	builder := launchDarklyOfflineStore.Flag(flag.name).ValueForAll(fallback)
 	launchDarklyOfflineStore.Update(builder)
+	declareFlag(flag.name, jsonKind)
 
 	return flag
 }
@@ -199,6 +200,7 @@ func NewBoolFlag(name string, fallback bool) BoolFlag {
 	flag := BoolFlag{name: name, fallback: fallback}
 	builder := launchDarklyOfflineStore.Flag(flag.name).VariationForAll(fallback)
 	launchDarklyOfflineStore.Update(builder)
+	declareFlag(flag.name, boolKind)
 
 	return flag
 }
@@ -796,16 +798,30 @@ func (f IntFlag) Fallback() int {
 	return f.fallback
 }
 
+const (
+	networkNewSlotsPoolSizeKey    = "network-new-slots-pool-size"
+	networkReusedSlotsPoolSizeKey = "network-reused-slots-pool-size"
+)
+
 // NetworkSlotPoolFlags keeps per-node fallbacks out of the process-wide offline store.
 func NetworkSlotPoolFlags(newSlots, reusedSlots int) (IntFlag, IntFlag) {
-	return IntFlag{name: "network-new-slots-pool-size", fallback: newSlots},
-		IntFlag{name: "network-reused-slots-pool-size", fallback: reusedSlots}
+	return IntFlag{name: networkNewSlotsPoolSizeKey, fallback: newSlots},
+		IntFlag{name: networkReusedSlotsPoolSizeKey, fallback: reusedSlots}
+}
+
+// The network slot pool flags have no constructor to declare them, yet the
+// flags file may still set them: a value in the offline store is served over
+// each node's fallback, as a LaunchDarkly value is.
+func init() {
+	declareFlag(networkNewSlotsPoolSizeKey, intKind)
+	declareFlag(networkReusedSlotsPoolSizeKey, intKind)
 }
 
 func NewIntFlag(name string, fallback int) IntFlag {
 	flag := IntFlag{name: name, fallback: fallback}
 	builder := launchDarklyOfflineStore.Flag(flag.name).ValueForAll(ldvalue.Int(fallback))
 	launchDarklyOfflineStore.Update(builder)
+	declareFlag(flag.name, intKind)
 
 	return flag
 }
@@ -1483,6 +1499,7 @@ func NewStringFlag(name string, fallback string) StringFlag {
 	flag := StringFlag{name: name, fallback: fallback}
 	builder := launchDarklyOfflineStore.Flag(flag.name).ValueForAll(ldvalue.String(fallback))
 	launchDarklyOfflineStore.Update(builder)
+	declareFlag(flag.name, stringKind)
 
 	return flag
 }
